@@ -12,7 +12,7 @@ import { Arm, Collar, Torso } from "./v2/Body";
 import { LOOKS } from "./v2/Head";
 import { Animal } from "./v2/Animal";
 import { AnimalKey, ANIMALS } from "./v2/persons";
-import { COLOR_KEYS, DRAWN, DrawnPerson, MOODS, Mood, PERSONS } from "./v2/persons";
+import { COLOR_KEYS, DRAWN, DrawnPerson, ItemName, ITEMS, MarkName, MARKS, MOODS, Mood, PERSONS } from "./v2/persons";
 
 const failures: string[] = [];
 let count = 0;
@@ -184,8 +184,35 @@ const times = Array.from({ length: 300 }, (_, i) => motionAt(i / 30));
 if (!times.some((m) => m.blink) || times.every((m) => m.blink)) failures.push("まばたきが切り替わらない");
 if (!times.some((m) => m.talk > 0.4) || !times.some((m) => m.talk === 0)) failures.push("口パクに開閉と間が無い");
 
+// 持ち物と漫符
+const items = Object.keys(ITEMS) as ItemName[];
+const marks = Object.keys(MARKS) as MarkName[];
+if (items.join() !== "none,flip,money,document") failures.push("持ち物の候補が違う");
+if (marks.join() !== "none,exclaim,question,sweat,anger") failures.push("漫符の候補が違う");
+type Extra = { item?: ItemName; mark?: MarkName; text?: string; flip?: boolean };
+const drawers: [string, (extra: Extra) => string][] = [
+  ...(Object.keys(DRAWN) as DrawnPerson[]).flatMap((person) => (["front", "diagonal"] as const).map((facing): [string, (extra: Extra) => string] => [
+    `${person} ${facing}`, (extra) => renderToStaticMarkup(<CharacterV2 person={person} facing={facing} pose="stand" mood="calm" colors={DRAWN[person].colors} id="t" {...extra} />),
+  ])),
+  ...(Object.keys(ANIMALS) as AnimalKey[]).flatMap((kind) => (["front", "diagonal"] as const).map((facing): [string, (extra: Extra) => string] => [
+    `${kind} ${facing}`, (extra) => renderToStaticMarkup(<Animal kind={kind} fur={ANIMALS[kind].fur} facing={facing} pose="stand" mood="calm" {...extra} />),
+  ])),
+];
+for (const [at, draw] of drawers) {
+  for (const [label, svgs] of [["持ち物", items.map((item) => draw({ item }))], ["漫符", marks.map((mark) => draw({ mark }))]] as const) {
+    count += svgs.length;
+    if (new Set(svgs).size !== svgs.length) failures.push(`${at}: 同じ絵になる${label}がある`);
+    if (svgs.some((svg) => /NaN|undefined|Infinity/.test(svg))) failures.push(`${at}: ${label}に壊れた値がある`);
+  }
+  const board = draw({ item: "flip", text: "470億円\n<被害>" });
+  if (!board.includes(">470億円<") || !board.includes(">&lt;被害&gt;<")) failures.push(`${at}: フリップの文字が出ない`);
+  // 左右反転しても、文字は裏返さない（反転を2回かけて戻す）
+  const flipped = draw({ item: "flip", text: "あ", flip: true });
+  if (!flipped.includes('data-part="upright" transform="scale(-1,1)"')) failures.push(`${at}: 反転するとフリップの文字が裏返る`);
+}
+
 // 画面の状態
-const saved: State = { person: "oldMan", facing: "diagonal", recipe: { ...DEFAULT_RECIPE, hair: "long", top: "cardigan", glasses: "round" }, pose: "call", expression: "angry", view: "face", flip: true };
+const saved: State = { person: "oldMan", facing: "diagonal", recipe: { ...DEFAULT_RECIPE, hair: "long", top: "cardigan", glasses: "round" }, pose: "call", expression: "angry", view: "face", flip: true, item: "flip", mark: "sweat", text: "被害額" };
 if (JSON.stringify(parseState(JSON.stringify(saved))) !== JSON.stringify(saved)) failures.push("保存した設定が、読み込みで同じに戻らない");
 if (JSON.stringify(parseState('{"recipe":{"hair":"toString"},"person":"x","pose":"fly","expression":"x"}')) !== JSON.stringify(DEFAULT_STATE)) failures.push("知らない値が既定値にならない");
 if (parseState('{"recipe":{},"pose":"phone"}').person !== "adultMan") failures.push("人物の無い古いファイルが、成人男性にならない");

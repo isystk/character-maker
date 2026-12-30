@@ -1,7 +1,8 @@
 /** 頭と体がひと続きの丸い動物（うさぎ、ねこ）。原点は両足の間の地面で、y は上が負。斜め向きは画面の左を向く */
 import React from "react";
 import { OPTIONS, Recipe } from "../recipe";
-import { AnimalKey, Facing, Mood, PoseName } from "./persons";
+import { Item, ITEM_HALF, Mark } from "./Item";
+import { AnimalKey, Facing, ItemName, MarkName, Mood, PoseName } from "./persons";
 
 type Fur = (typeof OPTIONS.fur.values)[Recipe["fur"]];
 type Point = [number, number];
@@ -113,9 +114,12 @@ export type AnimalProps = {
   blink?: boolean;
   talk?: number;
   breath?: number;
+  item?: ItemName;
+  mark?: MarkName;
+  text?: string;
 };
 
-export const Animal: React.FC<AnimalProps> = ({ kind, fur: furKey, facing, pose, mood, view = "-300 -1090 600 1150", flip, blink, talk = 0, breath = 0 }) => {
+export const Animal: React.FC<AnimalProps> = ({ kind, fur: furKey, facing, pose, mood, view = "-300 -1090 600 1150", flip, blink, talk = 0, breath = 0, item = "none", mark = "none", text }) => {
   const fur = OPTIONS.fur.values[furKey];
   const look = LOOKS[mood];
   const eye: EyeKind = blink && look.eye !== "happy" ? "shut" : look.eye;
@@ -126,7 +130,14 @@ export const Animal: React.FC<AnimalProps> = ({ kind, fur: furKey, facing, pose,
   const face = front ? 0 : -46;
   const eyes = front ? [-84, 84] : [-72, 64];
   const tilt = pose === "chin" ? 5 : pose === "call" ? 4 : 0;
-  const hands = arms(pose, facing);
+  const holding = item !== "none";
+  const itemX = front ? 0 : -24;
+  // 物を持つときは、手を持ち物の両端に添える。手は持ち物の手前に描く
+  const hands = item === "none"
+    ? arms(pose, facing)
+    : ([-1, 1] as const).map((s) => reach([150 * s, -240], [200 * s, -170], [itemX + (ITEM_HALF[item] + 12) * s, -168], true));
+  // 持つときは付け根を描かず、手先だけを持ち物に重ねる
+  const pawStart = holding ? 0.6 : 0;
   const side = hands.filter((h) => !h.front);
   const part = { fill: fur.color, stroke: fur.shade, strokeWidth: LINE, ...round };
   const body = front
@@ -179,14 +190,24 @@ export const Animal: React.FC<AnimalProps> = ({ kind, fur: furKey, facing, pose,
               )}
             </g>
           </g>
+          {holding && (
+            <g transform={`translate(${itemX},-176)`}>
+              <Item item={item} text={text} mirrored={flip} />
+            </g>
+          )}
           {hands.filter((h) => h.front).map((h) => (
             <g key={h.to.join()}>
-              <path d={`${paw(h, 0)}Z`} fill={fur.color} />
-              <path d={paw(h, 0.3)} fill="none" stroke={fur.shade} strokeWidth={LINE} {...round} />
+              <path d={`${paw(h, pawStart)}Z`} fill={fur.color} />
+              <path d={paw(h, holding ? pawStart : 0.3)}fill="none" stroke={fur.shade} strokeWidth={LINE} {...round} />
             </g>
           ))}
-          {pose === "phone" && <rect x={-34} y={-262} width={68} height={108} rx={12} fill="#29272e" />}
-          {pose === "call" && <rect x={166} y={-442} width={62} height={108} rx={12} fill="#29272e" />}
+          {!holding && pose === "phone" && <rect x={-34} y={-262} width={68} height={108} rx={12} fill="#29272e" />}
+          {!holding && pose === "call" && <rect x={166} y={-442} width={62} height={108} rx={12} fill="#29272e" />}
+          {mark !== "none" && (
+            <g transform="translate(220,-570)">
+              <Mark mark={mark} mirrored={flip} />
+            </g>
+          )}
         </g>
         {/* 座るときは足の裏を前に出す */}
         {sit &&

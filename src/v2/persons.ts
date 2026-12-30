@@ -25,6 +25,14 @@ export const MOODS = {
 };
 export type Mood = keyof typeof MOODS;
 
+/** 手に持つ物。選ぶと、ポーズの腕は両手で持つ形になる */
+export const ITEMS = { none: "なし", flip: "フリップ", money: "お金", document: "書類" };
+export type ItemName = keyof typeof ITEMS;
+
+/** 漫符。頭の横に出す記号で、持ち物と一緒に使える */
+export const MARKS = { none: "なし", exclaim: "！", question: "？", sweat: "汗", anger: "怒り" };
+export type MarkName = keyof typeof MARKS;
+
 export const COLOR_KEYS = ["skin", "hairColor", "topColor", "bottomColor"] as const;
 export type Colors = Pick<Recipe, (typeof COLOR_KEYS)[number]>;
 
