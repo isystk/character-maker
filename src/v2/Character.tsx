@@ -3,8 +3,9 @@ import React from "react";
 import { OPTIONS } from "../recipe";
 import { Arm, Collar, Leg, Point, Torso } from "./Body";
 import { BackHair, Head } from "./Head";
-import { POSES } from "./poses";
-import { Bottom, Build, Colors, DRAWN, DrawnPerson, Facing, Glasses, Hair, Mood, PoseName, Top } from "./persons";
+import { Item, ITEM_HALF, Mark } from "./Item";
+import { HOLD, POSES } from "./poses";
+import { Bottom, Build, Colors, DRAWN, DrawnPerson, Facing, Glasses, Hair, ItemName, MarkName, Mood, PoseName, Top } from "./persons";
 
 /** 体型による、胴と手足の幅の倍率。頭は変えない */
 const WIDTH: Record<Build, number> = { slim: 0.86, normal: 1, sturdy: 1.2 };
@@ -56,6 +57,10 @@ export type CharacterProps = {
   talk?: number;
   /** 呼吸で上半身が下がる量 */
   breath?: number;
+  item?: ItemName;
+  mark?: MarkName;
+  /** フリップの文字。改行で行を分ける */
+  text?: string;
 };
 
 export const Character: React.FC<CharacterProps> = (props) => {
@@ -66,7 +71,11 @@ export const Character: React.FC<CharacterProps> = (props) => {
   const width = WIDTH[build] * ("female" in spec ? 0.9 : 1);
   const child = "child" in spec;
   const bare = bottom === "skirt" || bottom === "shorts";
-  const p = POSES[pose][facing];
+  const { item = "none", mark = "none", text } = props;
+  const holding = item !== "none";
+  // 物を持つときは、腕だけを両手で持つ形にする。頭の傾きは選んだポーズのまま
+  const p = holding ? { ...POSES[pose][facing], ...HOLD } : POSES[pose][facing];
+  const itemX = facing === "front" ? 0 : -20;
   const sit = pose === "sit";
   const headAt = `translate(0,${-846 + (p.headDy ?? 0)}) rotate(${p.tilt ?? 0} 0 130)${child ? " translate(0,150) scale(1.2) translate(0,-130)" : ""}`;
   const wide = ([x, y]: Point): Point => [x * width, y];
@@ -88,7 +97,7 @@ export const Character: React.FC<CharacterProps> = (props) => {
   const arms = { clothes, width, skin };
   const [farShoulder, nearShoulder] = body.shoulders.map(wide);
   // 正面向きの腕は胴の後ろに描く（手前に描くと猫背に見える）。胸や頭へ手を持っていくポーズだけ手前にする
-  const gesture = pose !== "stand" && pose !== "call";
+  const gesture = holding || (pose !== "stand" && pose !== "call");
   const nearArm = <Arm shoulder={nearShoulder} {...p.near} {...arms} mirror={front} paint={top} />;
   const farLayer = p.farLayer ?? "back";
   // 胴の後ろにある奥の腕だけ影の色にする。手前に出した腕は服と同じ色
@@ -134,11 +143,11 @@ export const Character: React.FC<CharacterProps> = (props) => {
           </g>
           {farLayer === "body" && farArm}
           {nearLayer === "body" && nearArm}
-          {pose === "cross" && (
+          {!holding && pose === "cross" && (
             // 下になる手は、指先だけが上の腕の内側の縁にかかる。原点は指の付け根
             <path data-part="fingers" transform={`translate(${wide(nearShoulder)[0] - (front ? 18 : 22)},-524) rotate(-8)`} d="M0,-17 H14 a6,6 0 0 1 0,12 a6,6 0 0 1 0,12 a5,5 0 0 1 -2,11 H0Z M14,-5 H5 M14,7 H5" fill={skin.color} stroke={skin.shade} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
           )}
-          {pose === "phone" && (
+          {!holding && pose === "phone" && (
             <g transform={`translate(${phoneX},-556) rotate(${front ? 0 : -12})`}>
               <rect x={-36} y={-50} width={72} height={104} rx={11} fill="#29272e" />
               <circle cx={0} cy={-34} r={5} fill="#5d5a66" />
@@ -146,6 +155,26 @@ export const Character: React.FC<CharacterProps> = (props) => {
           )}
           {farLayer === "head" && farArm}
           {nearLayer === "head" && nearArm}
+          {item !== "none" && (
+            <g transform={`translate(${itemX},-500)`}>
+              <Item item={item} text={text} mirrored={flip} />
+              {/* 手は物の後ろに隠し、縁にかかる指だけを見せる */}
+              {[-1, 1].map((s) => (
+                <g key={s} transform={`translate(${s * ITEM_HALF[item]},8) scale(${-s},1)`} fill={skin.color} stroke={skin.shade} strokeWidth={3}>
+                  <rect x={-18} y={-30} width={48} height={20} rx={10} />
+                  <rect x={-18} y={-10} width={52} height={20} rx={10} />
+                  <rect x={-18} y={10} width={46} height={20} rx={10} />
+                </g>
+              ))}
+            </g>
+          )}
+          {mark !== "none" && (
+            <g transform={headAt}>
+              <g transform="translate(168,-150)">
+                <Mark mark={mark} mirrored={flip} />
+              </g>
+            </g>
+          )}
         </g>
       </g>
     </svg>

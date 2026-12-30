@@ -5,8 +5,9 @@ import { OPTIONS, Paint } from "../recipe";
 import { Character as NewCharacter, faceView, FULL_VIEW } from "../v2/Character";
 import { motionAt } from "../v2/motion";
 import { Animal } from "../v2/Animal";
-import { ANIMALS, DrawnPerson, Mood, PoseName } from "../v2/persons";
+import { ANIMALS, DrawnPerson, ItemName, MarkName, Mood, PoseName } from "../v2/persons";
 import {
+  ITEM_CHOICES, MARK_CHOICES,
   DEFAULT_STATE, effective, ENABLED_PERSONS, EXPRESSION_CHOICES, Facing, FACINGS, isAnimal, parseState, Person, PERSON_CHOICES, pickPerson, POSE_CHOICES, State, support, View, VIEWS,
 } from "./state";
 import { Choices, download, toPng } from "./ui";
@@ -74,11 +75,11 @@ const App = () => {
         <div id="preview">
           {isAnimal(state.person) ? (
             <Animal kind={state.person} fur={now.fur} facing={now.facing} pose={now.pose} mood={now.expression}
-              view={now.view === "face" ? ANIMALS[state.person].face : FULL_VIEW} flip={state.flip} {...motion} />
+              view={now.view === "face" ? ANIMALS[state.person].face : FULL_VIEW} flip={state.flip} item={state.item} mark={state.mark} text={state.text} {...motion} />
           ) : (
             <NewCharacter person={state.person as DrawnPerson} facing={now.facing} pose={now.pose} mood={now.expression}
               hair={now.hair} top={now.top} build={now.build} bottom={now.bottom} glasses={now.glasses}
-              colors={now} view={now.view === "face" ? faceView(state.person as DrawnPerson) : FULL_VIEW} flip={state.flip} {...motion} id="preview" />
+              colors={now} view={now.view === "face" ? faceView(state.person as DrawnPerson) : FULL_VIEW} flip={state.flip} item={state.item} mark={state.mark} text={state.text} {...motion} id="preview" />
           )}
         </div>
         <p>
@@ -108,6 +109,14 @@ const App = () => {
         )}
         <Choices title="ポーズ" values={POSE_CHOICES} value={now.pose} onPick={(v) => set({ pose: v as PoseName })} />
         <Choices title="表情" values={EXPRESSION_CHOICES} value={now.expression} onPick={(v) => set({ expression: v as Mood })} />
+        <Choices title="持ち物" values={ITEM_CHOICES} value={state.item} onPick={(v) => set({ item: v as ItemName })} />
+        {state.item === "flip" && (
+          <fieldset>
+            <legend>フリップの文字</legend>
+            <textarea rows={3} value={state.text} placeholder={"例: 被害額\n470億円"} onChange={(e) => set({ text: e.target.value })} />
+          </fieldset>
+        )}
+        <Choices title="漫符" values={MARK_CHOICES} value={state.mark} onPick={(v) => set({ mark: v as MarkName })} />
         <Choices title="左右反転" values={{ normal: { label: "そのまま" }, flip: { label: "反転する" } }} value={state.flip ? "flip" : "normal"} onPick={(v) => set({ flip: v === "flip" })} />
         <Choices title="表示" values={VIEWS} value={now.view} onPick={(v) => set({ view: v as View })} />
         <Choices title="動き" values={{ stop: { label: "止める" }, move: { label: "動きを見る" } }} value={moving ? "move" : "stop"} onPick={(v) => setMoving(v === "move")} />

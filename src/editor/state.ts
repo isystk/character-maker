@@ -1,6 +1,6 @@
 /** 画面の状態、人物ごとに選べる値、設定ファイル（JSON）の読み込み */
 import { DEFAULT_RECIPE, OPTIONS, Recipe } from "../recipe";
-import { DRAWN, DrawnPerson, Mood, MOODS, PersonKey, PoseName, PERSONS, AnimalKey, ANIMALS } from "../v2/persons";
+import { DRAWN, DrawnPerson, ItemName, ITEMS, MarkName, MARKS, Mood, MOODS, PersonKey, PoseName, PERSONS, AnimalKey, ANIMALS } from "../v2/persons";
 
 export const PERSON_CHOICES = PERSONS;
 export const ENABLED_PERSONS = Object.keys(PERSONS);
@@ -13,13 +13,17 @@ export const POSE_CHOICES: Record<PoseName, { label: string }> = {
 };
 export const EXPRESSION_CHOICES = Object.fromEntries(Object.entries(MOODS).map(([k, label]) => [k, { label }]));
 
+const labeled = (names: Record<string, string>) => Object.fromEntries(Object.entries(names).map(([k, label]) => [k, { label }]));
+export const ITEM_CHOICES = labeled(ITEMS);
+export const MARK_CHOICES = labeled(MARKS);
+
 export type Person = PersonKey;
 export type Facing = keyof typeof FACINGS;
 export type View = keyof typeof VIEWS;
 
-export type State = { person: Person; facing: Facing; recipe: Recipe; pose: PoseName; expression: Mood; view: View; flip: boolean };
+export type State = { person: Person; facing: Facing; recipe: Recipe; pose: PoseName; expression: Mood; view: View; flip: boolean; item: ItemName; mark: MarkName; text: string };
 
-export const DEFAULT_STATE: State = { person: "adultMan", facing: "front", recipe: DEFAULT_RECIPE, pose: "stand", expression: "calm", view: "full", flip: false };
+export const DEFAULT_STATE: State = { person: "adultMan", facing: "front", recipe: DEFAULT_RECIPE, pose: "stand", expression: "calm", view: "full", flip: false, item: "none", mark: "none", text: "" };
 
 /** いまの人物で描いてある値。先頭が代わりの値。ここに無い項目（色と眼鏡）は全部選べる */
 export const support = ({ person }: State) => {
@@ -75,5 +79,8 @@ export const parseState = (text: string): State => {
     expression: pick(MOODS, data.expression, DEFAULT_STATE.expression),
     view: pick(VIEWS, data.view, DEFAULT_STATE.view),
     flip: data.flip === true,
+    item: pick<ItemName>(ITEMS, data.item, DEFAULT_STATE.item),
+    mark: pick<MarkName>(MARKS, data.mark, DEFAULT_STATE.mark),
+    text: typeof data.text === "string" ? data.text : DEFAULT_STATE.text,
   };
 };

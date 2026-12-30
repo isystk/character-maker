@@ -18,6 +18,14 @@ const arm = (upper: number, fore: number, foreLen?: number, hand: ArmPose["hand"
 /** 左右対称の腕 */
 const pair = (upper: number, fore: number, foreLen?: number) => ({ near: arm(upper, fore, foreLen), far: arm(-upper, -fore, foreLen) });
 
+/** 物を両手で持つ腕。手は持ち物の後ろに隠れるので描かない */
+export const HOLD: Pick<Posed, "near" | "far" | "nearLayer" | "farLayer"> = {
+  near: arm(14, -110, 110, "none"),
+  far: arm(-14, 110, 110, "none"),
+  nearLayer: undefined,
+  farLayer: "body",
+};
+
 const call: Posed = { near: { upper: 58, fore: -168, upperLen: 122, foreLen: 174, hand: "phone" }, far: hang(-1), tilt: 6 };
 const stand: Posed = { near: hang(1), far: hang(-1) };
 
