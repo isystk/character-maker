@@ -1,22 +1,49 @@
 {
-  "name": "character-maker",
+  "name": "@isystk/character-maker",
   "version": "1.0.0",
-  "private": true,
+  "description": "解説動画や資料に使うキャラクター画像（背景が透明の PNG）を JSON の指定から作るツール",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/isystk/character-maker.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "character-maker": "bin/character-maker.mjs"
+  },
+  "files": [
+    "bin/",
+    "dist/cli/",
+    "dist/site/",
+    "docs/",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "start": "bash character_maker.sh",
     "build": "bash character_maker.sh build",
-    "check": "bash character_maker.sh check && tsc --noEmit"
+    "check": "bash character_maker.sh check && tsc --noEmit",
+    "pretest": "npm run build",
+    "test": "node --test test/*.test.mjs",
+    "prepublishOnly": "npm run check && npm test"
   },
   "dependencies": {
-    "@remotion/cli": "4.0.290",
-    "react": "18.2.0",
-    "react-dom": "18.2.0",
-    "remotion": "4.0.290"
+    "@resvg/resvg-js": "2.6.2"
   },
   "devDependencies": {
+    "@remotion/cli": "4.0.290",
+    "@types/node": "22.10.0",
     "@types/react": "18.2.0",
     "@types/react-dom": "18.2.0",
     "esbuild": "0.25.0",
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "remotion": "4.0.290",
     "typescript": "5.4.5"
   }
 }

@@ -22,7 +22,19 @@
 - Node.js 22
 - make
 
-## 使い方
+## 使い方（npm から）
+
+Node.js 22 以上が必要です。版は固定して使います。
+
+```bash
+npx -y @isystk/character-maker@1.0.0 open                        # http://127.0.0.1:8765/ で画面を開く
+npx -y @isystk/character-maker@1.0.0 list                        # 指定できる値を表示する
+npx -y @isystk/character-maker@1.0.0 render 設定.json 出力フォルダ  # PNG を書き出す（--height で高さを変更、既定 2048）
+```
+
+`open` のポートは `--port` か環境変数 `PORT` で変更できます。
+
+## 開発
 
 ```bash
 make init   # 依存を入れる
@@ -46,6 +58,7 @@ make clean    # dist と out を消す
 | `src/v2/` | キャラの描画（人、動物、ポーズ、動き） |
 | `src/recipe.ts` | 組み合わせの選択肢と色 |
 | `src/editor/` | ブラウザの画面 |
+| `src/cli/` | コマンド（list・render・open） |
 | `src/scene/` | 場面の見本 |
 | `src/check.tsx` | 描画の検査 |
 
